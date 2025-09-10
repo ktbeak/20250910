@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 선택과목 뭐하지? - 나만의 교육과정 설계</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'IBM Plex Sans KR', sans-serif;
+        }
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+        .step-indicator.active {
+            background-color: #3b82f6; /* bg-blue-600 */
+            color: white;
+            font-weight: 600;
+        }
+        .step-indicator.completed {
+            background-color: #16a34a; /* bg-green-600 */
+            color: white;
+        }
+        [x-cloak] { display: none !important; }
+        .subject-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .subject-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .credits-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+        .validation-item.valid {
+            color: #16a34a; /* text-green-600 */
+        }
+        .validation-item.invalid {
+            color: #dc2626; /* text-red-600 */
+        }
+        .blinking-cursor {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: orange; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div x-data="app" x-init="init()" class="container mx-auto p-4 md:p-8">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-600">2025 선택과목, 뭐하지?</h1>
+            <p class="text-gray-600 mt-2 text-lg">나만의 교육과정 설계하기</p>
+        </header>
+
+        <!-- Step Indicators -->
+        <div class="flex items-center justify-center space-x-2 md:space-x-4 mb-10 p-2 bg-white rounded-full shadow-md">
+            <template x-for="(step, index) in steps" :key="index">
+                <div class="flex items-center">
+                    <div class="step-indicator flex items-center justify-center w-10 h-10 rounded-full text-gray-500 bg-gray-200"
+                         :class="{ 'active': currentStep === index + 1, 'completed': step.completed }">
+                        <span x-show="!step.completed" x-text="index + 1"></span>
+                        <svg x-show="step.completed" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <span class="hidden md:inline-block ml-2 text-sm md:text-base" :class="{'text-blue-600 font-semibold': currentStep === index+1, 'text-gray-500': currentStep !== index+1}" x-text="step.name"></span>
+                    <div x-show="index < steps.length - 1" class="hidden md:block w-12 h-0.5 bg-gray-300 ml-4"></div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="bg-white p-6 md:p-8 rounded-2xl shadow-lg min-h-[60vh]">
+            
+            <!-- Step 1: 진로 탐색 -->
+            <div x-show="currentStep === 1" x-cloak>
+                <h2 class="text-2xl font-semibold mb-2 text-gray-700">Step 1. 진로 탐색하기</h2>
+                <p class="text-gray-500 mb-6">나는 어떤 분야에 흥미가 있을까요? 가장 끌리는 분야를 선택해주세요.</p>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <template x-for="field in interestFields" :key="field.id">
+                        <button @click="selectInterest(field.id)" class="text-left p-6 rounded-xl border-2 hover:border-blue-500 hover:bg-blue-50 transition-all subject-card">
+                            <div class="flex items-center mb-2">
+                                <div class="text-3xl mr-4" x-text="field.icon"></div>
+                                <h3 class="text-xl font-bold text-gray-800" x-text="field.name"></h3>
+                            </div>
+                            <p class="text-gray-600" x-text="field.description"></p>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Step 2: 계열 및 학과 선택 -->
+            <div x-show="currentStep === 2" x-cloak>
+                <h2 class="text-2xl font-semibold mb-2 text-gray-700">Step 2. 계열 및 학과 선택</h2>
+                <p class="text-gray-500 mb-6">관심있는 학과를 선택하면, 해당 학과에서 추천하는 과목들을 확인할 수 있어요.</p>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <template x-for="major in availableMajors" :key="major.name">
+                        <div @click="selectMajor(major)" class="p-6 rounded-xl border-2 cursor-pointer transition-all subject-card"
+                            :class="selectedMajor && selectedMajor.name === major.name ? 'border-blue-500 bg-blue-50' : 'hover:border-blue-400'">
+                            <h3 class="text-lg font-bold" x-text="major.name"></h3>
+                            <p class="text-sm text-gray-500 mt-1" x-text="major.description"></p>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- 선택 학과 정보 -->
+                <div x-show="selectedMajor" class="mt-8 p-6 bg-gray-100 rounded-lg" x-transition>
+                    <h3 class="text-xl font-bold mb-4" x-text="selectedMajor?.name"></h3>
+                    <div x-show="selectedMajor?.recommended.core.length > 0">
+                        <h4 class="font-semibold text-green-700">핵심 권장과목</h4>
+                        <p class="text-gray-600 mb-2" x-text="selectedMajor?.recommended.core.join(', ')"></p>
+                    </div>
+                    <div x-show="selectedMajor?.recommended.recommended.length > 0">
+                        <h4 class="font-semibold text-blue-700">권장과목</h4>
+                        <p class="text-gray-600" x-text="selectedMajor?.recommended.recommended.join(', ')"></p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Step 3: 과목 선택 및 시간표 설계 -->
+            <div x-show="currentStep === 3" x-cloak>
+                <h2 class="text-2xl font-semibold mb-2 text-gray-700">Step 3. 나만의 교육과정 설계하기</h2>
+                <p class="text-gray-500 mb-6">듣고 싶은 과목을 선택하여 3년간의 교육과정을 직접 만들어보세요.</p>
+
+                <div class="lg:flex lg:space-x-8">
+                    <!-- 과목 선택 영역 -->
+                    <div class="lg:w-2/3">
+                        <div class="flex border-b mb-4">
+                             <template x-for="category in Object.keys(allSubjects)" :key="category">
+                                <button @click="activeTab = category" class="py-2 px-4 -mb-px" 
+                                    :class="{'border-b-2 border-blue-500 text-blue-600 font-semibold': activeTab === category, 'text-gray-500': activeTab !== category}">
+                                    <span x-text="getCategoryName(category)"></span>
+                                </button>
+                             </template>
+                        </div>
+                        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 h-[60vh] overflow-y-auto pr-2">
+                           <template x-for="subject in allSubjects[activeTab]" :key="subject.name">
+                                <div @click="toggleSubject(subject)" 
+                                     class="relative p-4 rounded-lg border-2 cursor-pointer transition-all h-fit"
+                                     :class="{ 'bg-blue-100 border-blue-400': isSelected(subject.name), 'bg-white hover:border-gray-400': !isSelected(subject.name), 'opacity-50 cursor-not-allowed': hasPrerequisite(subject) }">
+                                    <span class="absolute top-1 right-2 text-xs font-semibold" 
+                                          :class="getSubjectRecommendationStatus(subject.name).class" 
+                                          x-text="getSubjectRecommendationStatus(subject.name).text"></span>
+                                    <h4 class="font-bold text-sm" x-text="subject.name"></h4>
+                                    <p class="text-xs text-gray-500 mt-1"><span x-text="subject.area"></span> / <span x-text="subject.credits"></span>학점</p>
+                                    <p x-show="hasPrerequisite(subject)" class="text-red-500 text-xs mt-1" x-text="subject.prerequisite + ' 이수 필요'"></p>
+                                </div>
+                           </template>
+                        </div>
+                    </div>
+                    <!-- 나의 이수 계획 영역 -->
+                    <div class="lg:w-1/3 mt-8 lg:mt-0">
+                        <h3 class="text-xl font-bold mb-4 text-center">나의 교육과정</h3>
+                        <div class="space-y-4">
+                            <template x-for="term in Object.keys(myCurriculum)" :key="term">
+                                <div>
+                                    <h4 class="font-semibold bg-gray-100 p-2 rounded-t-lg" x-text="term + ' 학기'"></h4>
+                                    <div class="border p-3 rounded-b-lg min-h-[100px] space-y-2">
+                                        <template x-for="subject in myCurriculum[term]" :key="subject.name">
+                                            <div class="bg-gray-50 p-2 rounded text-sm flex justify-between items-center">
+                                                <span x-text="subject.name"></span>
+                                                <button @click="removeSubject(subject.name, term)" class="text-red-500 hover:text-red-700">X</button>
+                                            </div>
+                                        </template>
+                                        <p x-show="myCurriculum[term].length === 0" class="text-gray-400 text-sm text-center pt-4">과목을 추가하세요</p>
+                                    </div>
+                                    <div class="text-right text-sm mt-1 font-semibold">
+                                        총 <span x-text="getTermCredits(term)"></span> 학점
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: 최종 검토 -->
+            <div x-show="currentStep === 4" x-cloak>
+                <h2 class="text-2xl font-semibold mb-2 text-gray-700">Step 4. 최종 검토 및 진로 정보</h2>
+                <p class="text-gray-500 mb-6">나의 교육과정이 졸업 요건에 맞는지 확인하고, 유용한 진로 정보 사이트를 둘러보세요.</p>
+                <div class="md:flex md:space-x-8">
+                    <!-- 졸업요건 검사 -->
+                    <div class="md:w-1/2 mb-8 md:mb-0">
+                        <h3 class="text-xl font-semibold mb-4">졸업 요건 체크리스트</h3>
+                        <div class="space-y-3">
+                            <div class="validation-item" :class="{'valid': validation.totalCredits.valid, 'invalid': !validation.totalCredits.valid}">
+                                <span x-text="validation.totalCredits.valid ? '✓' : '✗'"></span>
+                                <span>교과 총 이수학점 174학점 이상: </span>
+                                <span class="font-bold" x-text="validation.totalCredits.current + '/174'"></span>
+                            </div>
+
+                             <template x-for="req in Object.values(validation.requiredCredits)" :key="req.label">
+                                <div class="validation-item" :class="{'valid': req.valid, 'invalid': !req.valid}">
+                                    <span x-text="req.valid ? '✓' : '✗'"></span>
+                                    <span x-text="req.label + ' ' + req.required + '학점 이상: '"></span>
+                                    <span class="font-bold" x-text="req.current + '/' + req.required"></span>
+                                </div>
+                             </template>
+
+                            <div class="validation-item" :class="{'valid': validation.kmeLimit.valid, 'invalid': !validation.kmeLimit.valid}">
+                                <span x-text="validation.kmeLimit.valid ? '✓' : '✗'"></span>
+                                <span>국어,수학,영어 총합 81학점 이하: </span>
+                                <span class="font-bold" x-text="validation.kmeLimit.current + '/81'"></span>
+                            </div>
+                        </div>
+                        <p class="mt-6 text-sm p-3 bg-yellow-100 border-l-4 border-yellow-400 rounded-r-lg" x-show="!isPlanValid()">
+                            아직 졸업 요건을 충족하지 못했어요. 3단계로 돌아가 과목을 조정해주세요.
+                        </p>
+                        <p class="mt-6 text-sm p-3 bg-green-100 border-l-4 border-green-500 rounded-r-lg" x-show="isPlanValid()">
+                            축하합니다! 졸업 요건을 모두 충족했어요.
+                        </p>
+
+                    </div>
+                    <!-- 유용한 사이트 -->
+                    <div class="md:w-1/2">
+                        <h3 class="text-xl font-semibold mb-4">유용한 진로 정보 사이트</h3>
+                        <div class="space-y-3">
+                             <template x-for="site in usefulSites" :key="site.name">
+                                <a :href="site.url" target="_blank" class="block p-4 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+                                    <h4 class="font-bold text-blue-600" x-text="site.name"></h4>
+                                    <p class="text-sm text-gray-600" x-text="site.description"></p>
+                                </a>
+                             </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex justify-between mt-10">
+                <button @click="prevStep()" x-show="currentStep > 1"
+                        class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">
+                    이전
+                </button>
+                <div x-show="currentStep === 1"></div> <!-- Spacer -->
+
+                <button @click="nextStep()" x-show="currentStep < steps.length" :disabled="!isStepCompletable()"
+                        class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition disabled:bg-gray-300 disabled:cursor-not-allowed">
+                    다음
+                </button>
+                <button @click="restart()" x-show="currentStep === steps.length"
+                        class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition">
+                    다시 설계하기
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('app', () => ({
+                // Data and Logic
+                currentStep: 1,
+                steps: [
+                    { name: '진로 탐색', completed: false },
+                    { name: '학과 선택', completed: false },
+                    { name: '과목 설계', completed: false },
+                    { name: '최종 검토', completed: false }
+                ],
+                interestFields: [
+                    { id: 'humanities', name: '인문 계열', icon: '📖', description: '언어, 문학, 역사, 철학 등 인간과 문화에 대한 깊이 있는 탐구를 즐겨요.' },
+                    { id: 'social', name: '사회 계열', icon: '🏛️', description: '정치, 경제, 사회, 법 등 사회 현상을 분석하고 문제 해결에 관심이 많아요.' },
+                    { id: 'natural', name: '자연과학 계열', icon: '🔬', description: '물리, 화학, 생명 등 자연의 근본 원리를 탐구하고 실험하는 것을 좋아해요.' },
+                    { id: 'engineering', name: '공학 계열', icon: '⚙️', description: '수학, 과학 지식을 응용하여 실생활에 유용한 기술과 제품을 만들고 싶어요.' },
+                    { id: 'education', name: '교육 계열', icon: '🧑‍🏫', description: '누군가를 가르치고, 지식을 나누며 함께 성장하는 것에 보람을 느껴요.' },
+                    { id: 'arts', name: '예체능 계열', icon: '🎨', description: '음악, 미술, 체육 등 창의적인 활동으로 자신을 표현하는 것을 즐겨요.' },
+                ],
+                selectedInterest: null,
+                majors: {
+                    humanities: [
+                        { name: '국어국문학과', description: '한국어와 문학을 심층적으로 연구', recommended: { core: [], recommended: ['문학과 영상', '주제 탐구 독서'] } },
+                        { name: '영어영문학과', description: '영어와 영미권 문학, 문화를 탐구', recommended: { core: ['심화 영어'], recommended: ['영미 문학 읽기'] } },
+                        { name: '사학과', description: '과거의 사실을 탐구하여 현재를 이해', recommended: { core: [], recommended: ['세계사', '동아시아 역사 기행'] } },
+                    ],
+                    social: [
+                        { name: '경제학과', description: '자원의 효율적 배분과 시장 원리 연구', recommended: { core: ['미적분 I', '확률과 통계'], recommended: ['경제 수학', '사회문제 탐구'] } },
+                        { name: '행정학과', description: '정부 및 공공 조직의 효율적 관리 연구', recommended: { core: [], recommended: ['정치', '법과 사회'] } },
+                        { name: '미디어커뮤니케이션학과', description: '미디어와 소통 현상을 분석', recommended: { core: [], recommended: ['사회와 문화', '매체 의사소통'] } },
+                    ],
+                    natural: [
+                        { name: '수학과', description: '수학의 원리를 탐구하고 증명', recommended: { core: ['미적분 II', '기하'], recommended: ['수학과제 탐구'] } },
+                        { name: '화학과', description: '물질의 성질, 구조, 변화를 연구', recommended: { core: ['화학'], recommended: ['물질과 에너지', '화학 반응의 세계'] } },
+                        { name: '생명과학과', description: '생명체의 구조와 기능을 연구', recommended: { core: ['생명과학'], recommended: ['세포와 물질대사', '생물의 유전'] } },
+                    ],
+                    engineering: [
+                        { name: '컴퓨터공학과', description: '소프트웨어, 하드웨어, 네트워크 개발', recommended: { core: ['미적분 I', '기하'], recommended: ['인공지능 기초', '데이터 과학'] } },
+                        { name: '기계공학과', description: '기계 시스템의 설계, 제작, 제어', recommended: { core: ['물리학', '미적분 II'], recommended: ['역학과 에너지', '기하'] } },
+                        { name: '화학공학과', description: '화학적 원리를 공업 생산에 응용', recommended: { core: ['화학', '미적분 II'], recommended: ['물질과 에너지'] } },
+                    ],
+                    education: [
+                        { name: '국어교육과', description: '국어 교사 양성', recommended: { core: ['문학'], recommended: ['화법과 언어', '독서와 작문'] } },
+                        { name: '수학교육과', description: '수학 교사 양성', recommended: { core: ['미적분 II', '기하'], recommended: ['확률과 통계'] } },
+                        { name: '체육교육과', description: '체육 교사 양성', recommended: { core: ['운동과 건강'], recommended: ['스포츠 과학'] } },
+                    ],
+                    arts: [
+                        { name: '음악과', description: '작곡, 성악, 기악 등 전문 음악인 양성', recommended: { core: ['음악 연주와 창작'], recommended: ['음악 감상과 비평'] } },
+                        { name: '미술학과', description: '회화, 조소 등 순수 미술 작가 양성', recommended: { core: ['미술 창작'], recommended: ['미술 감상과 비평'] } },
+                        { name: '디자인학과', description: '시각, 산업, 패션 등 전문 디자이너 양성', recommended: { core: ['미술 창작'], recommended: ['미술과 매체'] } },
+                    ],
+                },
+                selectedMajor: null,
+                allSubjects: {
+                    common: [],
+                    general: [],
+                    career: [],
+                    fusion: []
+                },
+                myCurriculum: { '1-1': [], '1-2': [], '2-1': [], '2-2': [], '3-1': [], '3-2': [] },
+                validation: {},
+                activeTab: 'general',
+                usefulSites: [
+                    { name: '커리어넷', url: 'https://www.career.go.kr', description: '진로심리검사, 직업·학과 정보, 진로상담 등 종합 진로 정보 제공' },
+                    { name: '대입정보포털 어디가', url: 'https://www.adiga.kr', description: '대학, 학과, 전형 정보 검색 및 성적 분석, 대입 상담 서비스' },
+                    { name: '경남대입정보센터', url: 'https://jinhak.gne.go.kr', description: '경상남도 맞춤형 대입 상담 및 자료 제공' },
+                ],
+
+                // Methods
+                init() {
+                    this.loadSubjects();
+                    this.calculateValidation();
+                },
+                loadSubjects() {
+                    const subjectsData = {
+                        // ... (based on PDF)
+                        common: [
+                            {name: '공통국어1', area: '국어', credits: 4}, {name: '공통국어2', area: '국어', credits: 4},
+                            {name: '공통수학1', area: '수학', credits: 4}, {name: '공통수학2', area: '수학', credits: 4},
+                            {name: '공통영어1', area: '영어', credits: 4}, {name: '공통영어2', area: '영어', credits: 4},
+                            {name: '한국사1', area: '한국사', credits: 3}, {name: '한국사2', area: '한국사', credits: 3},
+                            {name: '통합사회1', area: '사회', credits: 4}, {name: '통합사회2', area: '사회', credits: 4},
+                            {name: '통합과학1', area: '과학', credits: 4}, {name: '통합과학2', area: '과학', credits: 4},
+                            {name: '과학탐구실험1', area: '과학', credits: 1}, {name: '과학탐구실험2', area: '과학', credits: 1},
+                            {name: '체육1', area: '체육', credits: 3}, {name: '체육2', area: '체육', credits: 3},
+                            {name: '음악', area: '예술', credits: 3}, {name: '미술', area: '예술', credits: 3},
+                            {name: '기술·가정', area: '기술·가정/정보/제2외국어/한문/교양', credits: 4}, {name: '정보', area: '기술·가정/정보/제2외국어/한문/교양', credits: 4},
+                        ],
+                        general: [
+                            {name: '화법과 언어', area: '국어', credits: 4}, {name: '독서와 작문', area: '국어', credits: 4}, {name: '문학', area: '국어', credits: 4},
+                            {name: '대수', area: '수학', credits: 4}, {name: '미적분 I', area: '수학', credits: 4}, {name: '확률과 통계', area: '수학', credits: 4},
+                            {name: '영어 I', area: '영어', credits: 4}, {name: '영어 독해와 작문', area: '영어', credits: 4},
+                            {name: '세계시민과 지리', area: '사회', credits: 4}, {name: '세계사', area: '사회', credits: 4}, {name: '사회와 문화', area: '사회', credits: 4},
+                            {name: '물리학', area: '과학', credits: 4}, {name: '화학', area: '과학', credits: 4}, {name: '생명과학', area: '과학', credits: 4}, {name: '지구과학', area: '과학', credits: 4},
+                            {name: '운동과 건강', area: '체육', credits: 2}, {name: '스포츠 문화', area: '체육', credits: 2},
+                            {name: '일본어', area: '기술·가정/정보/제2외국어/한문/교양', credits: 3}, {name: '중국어', area: '기술·가정/정보/제2외국어/한문/교양', credits: 3},
+                        ],
+                        career: [
+                             {name: '주제 탐구 독서', area: '국어', credits: 3}, {name: '문학과 영상', area: '국어', credits: 3},
+                             {name: '기하', area: '수학', credits: 4}, {name: '미적분 II', area: '수학', credits: 4, prerequisite: '미적분 I'}, {name: '경제 수학', area: '수학', credits: 3}, {name: '인공지능 수학', area: '수학', credits: 3},
+                             {name: '영미 문학 읽기', area: '영어', credits: 3}, {name: '심화 영어', area: '영어', credits: 4},
+                             {name: '한국지리 탐구', area: '사회', credits: 4}, {name: '정치', area: '사회', credits: 4}, {name: '법과 사회', area: '사회', credits: 4},
+                             {name: '역학과 에너지', area: '과학', credits: 3}, {name: '화학 반응의 세계', area: '과학', credits: 3}, {name: '세포와 물질대사', area: '과학', credits: 3},
+                             {name: '스포츠 과학', area: '체육', credits: 2}, {name: '음악 연주와 창작', area: '예술', credits: 2}, {name: '미술 창작', area: '예술', credits: 2},
+                        ],
+                        fusion: [
+                            {name: '독서 토론과 글쓰기', area: '국어', credits: 3}, {name: '매체 의사소통', area: '국어', credits: 3},
+                            {name: '수학과제 탐구', area: '수학', credits: 3}, {name: '실용 통계', area: '수학', credits: 3},
+                            {name: '사회문제 탐구', area: '사회', credits: 3}, {name: '여행지리', area: '사회', credits: 3},
+                            {name: '융합과학 탐구', area: '과학', credits: 3},
+                            {name: '미술과 매체', area: '예술', credits: 2},
+                        ]
+                    };
+                    this.allSubjects = subjectsData;
+                    
+                    // 1학년 과목은 자동으로 추가
+                    this.myCurriculum['1-1'] = [
+                        {name: '공통국어1', area: '국어', credits: 4}, {name: '공통수학1', area: '수학', credits: 4}, {name: '공통영어1', area: '영어', credits: 4}, {name: '한국사1', area: '한국사', credits: 3}, {name: '통합사회1', area: '사회', credits: 4}, {name: '통합과학1', area: '과학', credits: 4}, {name: '과학탐구실험1', area: '과학', credits: 1}, {name: '체육1', area: '체육', credits: 3}, {name: '음악', area: '예술', credits: 3}, {name: '정보', area: '기술·가정/정보/제2외국어/한문/교양', credits: 4}
+                    ];
+                     this.myCurriculum['1-2'] = [
+                        {name: '공통국어2', area: '국어', credits: 4}, {name: '공통수학2', area: '수학', credits: 4}, {name: '공통영어2', area: '영어', credits: 4}, {name: '한국사2', area: '한국사', credits: 3}, {name: '통합사회2', area: '사회', credits: 4}, {name: '통합과학2', area: '과학', credits: 4}, {name: '과학탐구실험2', area: '과학', credits: 1}, {name: '체육2', area: '체육', credits: 3}, {name: '미술', area: '예술', credits: 3}, {name: '기술·가정', area: '기술·가정/정보/제2외국어/한문/교양', credits: 4}
+                    ];
+                },
+                getCategoryName(key) {
+                    return {'common': '공통', 'general': '일반선택', 'career': '진로선택', 'fusion': '융합선택'}[key];
+                },
+                nextStep() {
+                    if(this.isStepCompletable()) {
+                        this.steps[this.currentStep - 1].completed = true;
+                        if (this.currentStep < this.steps.length) {
+                            this.currentStep++;
+                        }
+                    }
+                },
+                prevStep() {
+                    if (this.currentStep > 1) {
+                        this.currentStep--;
+                    }
+                },
+                selectInterest(fieldId) {
+                    this.selectedInterest = fieldId;
+                    this.nextStep();
+                },
+                selectMajor(major) {
+                    this.selectedMajor = major;
+                },
+                isStepCompletable() {
+                    if (this.currentStep === 1) return this.selectedInterest !== null;
+                    if (this.currentStep === 2) return this.selectedMajor !== null;
+                    return true;
+                },
+                get availableMajors() {
+                    if (!this.selectedInterest) return [];
+                    return this.majors[this.selectedInterest] || [];
+                },
+                get allMySubjects() {
+                    return Object.values(this.myCurriculum).flat();
+                },
+                isSelected(subjectName) {
+                    // 2, 3학년 과목 중에서만 선택되었는지 확인
+                    return [
+                        ...this.myCurriculum['2-1'], ...this.myCurriculum['2-2'],
+                        ...this.myCurriculum['3-1'], ...this.myCurriculum['3-2']
+                    ].some(s => s.name === subjectName);
+                },
+                hasPrerequisite(subject) {
+                    if (!subject.prerequisite) return false;
+                    return !this.allMySubjects.some(s => s.name === subject.prerequisite);
+                },
+                toggleSubject(subject) {
+                    if (this.hasPrerequisite(subject)) {
+                        alert(subject.prerequisite + ' 과목을 먼저 이수해야 합니다.');
+                        return;
+                    }
+
+                    if (this.isSelected(subject.name)) {
+                        // 이미 선택된 과목이면 제거
+                        for (const term in this.myCurriculum) {
+                           this.myCurriculum[term] = this.myCurriculum[term].filter(s => s.name !== subject.name);
+                        }
+                    } else {
+                        // 선택되지 않은 과목이면 추가할 학기 물어보기
+                        const term = prompt(`'${subject.name}' 과목을 어느 학기에 추가할까요?\n(예: 2-1, 2-2, 3-1, 3-2)`);
+                        if (term && this.myCurriculum.hasOwnProperty(term) && !term.startsWith('1-')) {
+                            this.myCurriculum[term].push(subject);
+                        } else if(term) {
+                            alert('올바른 학기 형식이 아닙니다 (예: 2-1). 1학년 과목은 추가할 수 없습니다.');
+                        }
+                    }
+                    this.calculateValidation();
+                },
+                removeSubject(subjectName, term) {
+                    this.myCurriculum[term] = this.myCurriculum[term].filter(s => s.name !== subjectName);
+                    this.calculateValidation();
+                },
+                getTermCredits(term) {
+                    return this.myCurriculum[term].reduce((sum, subject) => sum + subject.credits, 0);
+                },
+                getSubjectRecommendationStatus(subjectName) {
+                    if (!this.selectedMajor) return { text: '', class: '' };
+                    if (this.selectedMajor.recommended.core.includes(subjectName)) {
+                        return { text: '핵심', class: 'text-green-600' };
+                    }
+                    if (this.selectedMajor.recommended.recommended.includes(subjectName)) {
+                        return { text: '권장', class: 'text-blue-600' };
+                    }
+                    return { text: '', class: '' };
+                },
+                calculateValidation() {
+                    const subjects = this.allMySubjects;
+                    const totalCredits = subjects.reduce((sum, s) => sum + s.credits, 0);
+
+                    const creditsByArea = subjects.reduce((acc, s) => {
+                        acc[s.area] = (acc[s.area] || 0) + s.credits;
+                        return acc;
+                    }, {});
+
+                    const kmeCredits = (creditsByArea['국어'] || 0) + (creditsByArea['수학'] || 0) + (creditsByArea['영어'] || 0);
+
+                    this.validation = {
+                        totalCredits: { valid: totalCredits >= 174, current: totalCredits },
+                        requiredCredits: {
+                            korean: { label: '국어', valid: (creditsByArea['국어'] || 0) >= 8, current: creditsByArea['국어'] || 0, required: 8 },
+                            math: { label: '수학', valid: (creditsByArea['수학'] || 0) >= 8, current: creditsByArea['수학'] || 0, required: 8 },
+                            english: { label: '영어', valid: (creditsByArea['영어'] || 0) >= 8, current: creditsByArea['영어'] || 0, required: 8 },
+                            history: { label: '한국사', valid: (creditsByArea['한국사'] || 0) >= 6, current: creditsByArea['한국사'] || 0, required: 6 },
+                            social: { label: '사회', valid: (creditsByArea['사회'] || 0) >= 8, current: creditsByArea['사회'] || 0, required: 8 },
+                            science: { label: '과학', valid: (creditsByArea['과학'] || 0) >= 10, current: creditsByArea['과학'] || 0, required: 10 },
+                            pe: { label: '체육', valid: (creditsByArea['체육'] || 0) >= 10, current: creditsByArea['체육'] || 0, required: 10 },
+                            art: { label: '예술', valid: (creditsByArea['예술'] || 0) >= 10, current: creditsByArea['예술'] || 0, required: 10 },
+                            other: { label: '기술가정/정보/외국어/한문/교양', valid: (creditsByArea['기술·가정/정보/제2외국어/한문/교양'] || 0) >= 16, current: creditsByArea['기술·가정/정보/제2외국어/한문/교양'] || 0, required: 16 }
+                        },
+                        kmeLimit: { valid: kmeCredits <= 81, current: kmeCredits }
+                    };
+                },
+                isPlanValid() {
+                    return this.validation.totalCredits.valid &&
+                           Object.values(this.validation.requiredCredits).every(req => req.valid) &&
+                           this.validation.kmeLimit.valid;
+                },
+                restart() {
+                    this.currentStep = 1;
+                    this.steps.forEach(s => s.completed = false);
+                    this.selectedInterest = null;
+                    this.selectedMajor = null;
+                    this.myCurriculum = { '1-1': [], '1-2': [], '2-1': [], '2-2': [], '3-1': [], '3-2': [] };
+                    this.init();
+                }
+            }));
+        });
+    </script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+</body>
+</html>
+
